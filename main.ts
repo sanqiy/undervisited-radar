@@ -211,7 +211,19 @@ function rank(snapshot: unknown): string[] {
   }
   // Highest probability first; id breaks ties so the output is stable.
   scored.sort((a, b) => (b.p - a.p) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return scored.slice(0, MAX_PICKS).map((s) => s.id);
+  // A snapshot should never list the same game twice, but if it ever
+  // contained two records with the same id the answer would repeat it,
+  // and the rules fail any answer that repeats an id. Keep only the
+  // first occurrence after sorting, which is the highest-probability
+  // one, then take at most 10 distinct ids.
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const s of scored) {
+    if (seen.has(s.id)) continue;
+    seen.add(s.id);
+    unique.push(s.id);
+  }
+  return unique.slice(0, MAX_PICKS).map((id) => id);
 }
 
 function main(): void {
